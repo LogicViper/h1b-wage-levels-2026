@@ -98,23 +98,23 @@
 
 /* Level Colors */
 .comp-node.level-below {
-    background-color: var(--color-below);
+    background-color: var(--level-below);
 }
 
 .comp-node.level-1 {
-    background-color: var(--color-l1);
+    background-color: var(--level-1);
 }
 
 .comp-node.level-2 {
-    background-color: var(--color-l2);
+    background-color: var(--level-2);
 }
 
 .comp-node.level-3 {
-    background-color: var(--color-l3);
+    background-color: var(--level-3);
 }
 
 .comp-node.level-4 {
-    background-color: var(--color-l4);
+    background-color: var(--level-4);
 }
 
 .comp-node.no-data {

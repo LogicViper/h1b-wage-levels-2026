@@ -122,25 +122,62 @@ def create_wage_lookup_file(wages, geography, occupations, selected_socs):
     return output
 
 
+# The map (us-atlas counties-10m) still uses names that OFLC's Geography.csv no longer
+# does: Connecticut's legacy counties (OFLC uses planning regions) and Alaska boroughs
+# without their suffix. These aliases let those map shapes resolve to a wage area.
+COUNTY_ALIASES = {
+    'CT': {
+        'Fairfield County': '14860', 'Hartford County': '25540', 'Middlesex County': '25540',
+        'Tolland County': '25540', 'New Haven County': '35300', 'New London County': '35980',
+        'Litchfield County': '900001', 'Windham County': '900001',
+    },
+    'AK': {
+        'Anchorage': '11260', 'Matanuska-Susitna': '11260',
+        'Fairbanks North Star': '21820', 'Southeast Fairbanks': '21820',
+        **{name: '200006' for name in [
+            'Aleutians East', 'Aleutians West', 'Bethel', 'Bristol Bay', 'Denali',
+            'Dillingham', 'Haines', 'Hoonah-Angoon', 'Juneau', 'Kenai Peninsula',
+            'Ketchikan Gateway', 'Kodiak Island', 'Kusilvak', 'Lake and Peninsula',
+            'Nome', 'North Slope', 'Northwest Arctic', 'Petersburg',
+            'Prince of Wales-Hyder', 'Sitka', 'Skagway', 'Valdez-Cordova',
+            'Wrangell', 'Yakutat', 'Yukon-Koyukuk',
+        ]},
+    },
+    'NM': {'Doña Ana County': '29740'},
+}
+
+
 def create_county_search_index(geography):
     """
     Create a searchable county index.
-    Structure: { "county name, state": areaCode }
+    Structure: { "County Name, ST": { area, areaName, state, county } }
+
+    Each county keeps its own state from Geography.csv. (Using the area's state put
+    every county of a multi-state metro in its first state, e.g. "Carbon County, NJ",
+    and overwrote real counties such as Montgomery County, MD.)
     """
     index = {}
-    
-    for area, data in geography.items():
-        state = data['state']
-        for county in data['counties']:
-            # Create searchable key
-            key = f"{county}, {state}"
-            index[key] = {
-                'area': area,
-                'areaName': data['areaName'],
-                'state': state,
-                'county': county
+
+    with open(os.path.join(DATA_DIR, 'Geography.csv'), 'r', encoding='utf-8') as f:
+        for row in csv.DictReader(f):
+            index[f"{row['CountyTownName']}, {row['StateAb']}"] = {
+                'area': row['Area'],
+                'areaName': row['AreaName'],
+                'state': row['StateAb'],
+                'county': row['CountyTownName']
             }
-    
+
+    for state, aliases in COUNTY_ALIASES.items():
+        for county, area in aliases.items():
+            key = f"{county}, {state}"
+            if key not in index:
+                index[key] = {
+                    'area': area,
+                    'areaName': geography[area]['areaName'],
+                    'state': state,
+                    'county': county
+                }
+
     return index
 
 
